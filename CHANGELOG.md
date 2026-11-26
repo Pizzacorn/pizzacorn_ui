@@ -1,3 +1,7 @@
+## 0.0.150
+
+- Fixed `SegmentedCupertinoCustom` labels overflowing their segment: the label is now limited to one line and ellipsized when it does not fit.
+
 ## 0.0.149
 
 - Added `AdaptiveNavigationScaffold` with compact bottom navigation, wide sidebar navigation, notifications, and an optional primary action.

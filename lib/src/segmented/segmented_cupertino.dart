@@ -156,10 +156,16 @@ class SegmentedCupertinoCustom extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                TextBody(
-                  label,
-                  color: isSelected ? effectiveActiveText : effectiveInactiveText,
-                  fontWeight: isSelected ? WEIGHT_BOLD : WEIGHT_NORMAL,
+                // Flexible + una línea: si el texto no cabe se recorta con "…"
+                // en lugar de salirse del segmento.
+                Flexible(
+                  child: TextBody(
+                    label,
+                    maxlines: 1,
+                    textOverflow: TextOverflow.ellipsis,
+                    color: isSelected ? effectiveActiveText : effectiveInactiveText,
+                    fontWeight: isSelected ? WEIGHT_BOLD : WEIGHT_NORMAL,
+                  ),
                 ),
                 if (secondary.isNotEmpty && counterPosition == SegmentedCounterPosition.right) ...[
                   Space(SPACE_SMALLEST),
