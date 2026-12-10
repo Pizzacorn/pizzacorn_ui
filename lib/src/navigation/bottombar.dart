@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -43,6 +44,34 @@ class BottomBarCustom extends StatelessWidget {
   /// Padding inferior adicional (útil para el efecto flotante o safe area manual).
   final double? paddingBottom;
 
+  /// Fondo redondeado detrás de la pestaña activa (null = sin fondo, como siempre).
+  final Color? selectedBackgroundColor;
+
+  /// Desenfoque del fondo de la barra (efecto cristal). 0 = sin desenfoque.
+  /// Para que se note, usa un backgroundColor con transparencia.
+  final double blur;
+
+  /// Radio de la barra flotante (null = RADIUS global). También redondea el fondo de la pestaña activa.
+  final double? radius;
+
+  /// Margen lateral de la barra flotante.
+  final double horizontalMargin;
+
+  /// Degradado de desvanecido detrás de la barra flotante. Falso = sin degradado.
+  final bool showFade;
+
+  /// Padding interior de la barra (null = 10 a los lados).
+  final EdgeInsetsGeometry? innerPadding;
+
+  /// Tamaño del texto de cada pestaña (null = el pequeño de la configuración).
+  final double? titleFontSize;
+
+  /// Si es false, el título de la pestaña activa no se pone en negrita (solo cambia de color).
+  final bool boldSelectedTitle;
+
+  /// Separación entre el icono y el título.
+  final double titleGap;
+
   const BottomBarCustom({
     super.key,
     required this.currentIndex,
@@ -66,6 +95,15 @@ class BottomBarCustom extends StatelessWidget {
     this.isFloating = true,
     this.height = 75,
     this.paddingBottom,
+    this.selectedBackgroundColor,
+    this.blur = 0,
+    this.radius,
+    this.horizontalMargin = 20,
+    this.showFade = true,
+    this.innerPadding,
+    this.titleFontSize,
+    this.boldSelectedTitle = true,
+    this.titleGap = 4,
   }) : assert(
          icons.length == titles.length,
          "La lista de iconos y títulos debe tener el mismo tamaño, Don Sput.",
@@ -80,13 +118,14 @@ class BottomBarCustom extends StatelessWidget {
         inactiveColor ?? COLOR_TEXT.withValues(alpha: 0.8);
     final Color effectiveBg = backgroundColor ?? COLOR_BACKGROUND;
     final Color effectiveNotificationColor = notificationColor ?? COLOR_ERROR;
+    final double effectiveRadius = radius ?? RADIUS;
 
     return Semantics(
       explicitChildNodes: true,
       child: Container(
         width: double.infinity,
         padding: EdgeInsets.only(bottom: paddingBottom ?? (isFloating ? 20 : 0)),
-        decoration: isFloating
+        decoration: isFloating && showFade
             ? BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
@@ -102,12 +141,11 @@ class BottomBarCustom extends StatelessWidget {
         child: Container(
           height: height,
           margin: isFloating
-              ? const EdgeInsets.symmetric(horizontal: 20, vertical: 10)
+              ? EdgeInsets.symmetric(horizontal: horizontalMargin, vertical: 10)
               : EdgeInsets.zero,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
             color: effectiveBg,
-            borderRadius: isFloating ? BorderRadius.circular(RADIUS) : null,
+            borderRadius: isFloating ? BorderRadius.circular(effectiveRadius) : null,
             border: (hasBorder ?? !isFloating)
                 ? isFloating
                     ? Border.all(color: borderColor ?? COLOR_BORDER, width: 0.5)
@@ -121,10 +159,15 @@ class BottomBarCustom extends StatelessWidget {
               ),
             ] : null,
           ),
-          child: Row(
+          child: barBody(Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: List.generate(titles.length, (index) {
               return BottomItem(
+                titleFontSize: titleFontSize,
+                boldSelectedTitle: boldSelectedTitle,
+                titleGap: titleGap,
+                selectedBackgroundColor: selectedBackgroundColor,
+                selectedRadius: max(effectiveRadius - (isFloating ? 4 : 0), 0),
                 title: titles[index],
                 iconData: icons[index],
                 isSelected: currentIndex == index,
@@ -141,9 +184,32 @@ class BottomBarCustom extends StatelessWidget {
                 selectedGradientType: selectedGradientType,
               );
             }),
-          ),
+          ), effectiveRadius),
         ),
       ),
+    );
+  }
+
+  /// Contenido de la barra con su padding. Con [blur] > 0 añade el desenfoque de cristal detrás.
+  Widget barBody(Widget row, double barRadius) {
+    final Widget padded = Padding(
+      padding: innerPadding ?? const EdgeInsets.symmetric(horizontal: 10),
+      child: row,
+    );
+    if (blur <= 0) return padded;
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(isFloating ? barRadius : 0),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+        padded,
+      ],
     );
   }
 }
@@ -163,9 +229,19 @@ class BottomItem extends StatefulWidget {
   final List<Color>? selectedGradientColors;
   final bool selectedGradientAnimated;
   final PizzacornGradientType selectedGradientType;
+  final Color? selectedBackgroundColor;
+  final double selectedRadius;
+  final double? titleFontSize;
+  final bool boldSelectedTitle;
+  final double titleGap;
 
   const BottomItem({
     super.key,
+    this.titleFontSize,
+    this.boldSelectedTitle = true,
+    this.titleGap = 4,
+    this.selectedBackgroundColor,
+    this.selectedRadius = 0,
     required this.title,
     required this.iconData,
     required this.isSelected,
@@ -243,8 +319,14 @@ class BottomItemState extends State<BottomItem>
         onTap: widget.enabled ? widget.onTap : null,
         child: InkWell(
           onTap: widget.enabled ? widget.onTap : null,
+          borderRadius: BorderRadius.circular(widget.selectedRadius),
           splashColor: widget.activeColor.withValues(alpha: 0.1),
           highlightColor: Colors.transparent,
+          child: Container(
+          decoration: BoxDecoration(
+            color: widget.isSelected ? widget.selectedBackgroundColor : null,
+            borderRadius: BorderRadius.circular(widget.selectedRadius),
+          ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.center,
@@ -274,13 +356,14 @@ class BottomItemState extends State<BottomItem>
                 ],
               ),
               if (widget.isSelected || widget.alwaysShowTitles) ...[
-                const SizedBox(height: 4),
+                SizedBox(height: widget.titleGap),
                 Builder(builder: (context) {
                   final Widget label = TextSmall(
                   widget.title,
                   maxlines: 1,
                   textAlign: TextAlign.center,
-                  fontWeight: widget.isSelected ? WEIGHT_BOLD : WEIGHT_NORMAL,
+                  fontSize: widget.titleFontSize,
+                  fontWeight: widget.isSelected && widget.boldSelectedTitle ? WEIGHT_BOLD : WEIGHT_NORMAL,
                   color: widget.isSelected ? widget.activeColor : widget.inactiveColor,
                   );
                   return useGradient ? gradientContent(child: label) : label;
@@ -288,6 +371,7 @@ class BottomItemState extends State<BottomItem>
               ],
               const Spacer(),
             ],
+          ),
           ),
         ),
         ),

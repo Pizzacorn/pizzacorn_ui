@@ -1,10 +1,42 @@
 // C:/Users/hola/StudioProjects/pizzacorn_ui/lib/src/text/textstyles.dart
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme/config.dart';
 
 /// Enum para decidir qué familia usar
 enum PizzacornFontType { primary, secondary }
+
+/// Constructor de estilo de una familia de Google Fonts, p. ej. `GoogleFonts.poppins`.
+typedef PizzacornFontBuilder = TextStyle Function({
+  double? fontSize,
+  double? letterSpacing,
+  FontWeight? fontWeight,
+  double? height,
+  Color? color,
+  TextDecoration? decoration,
+  List<Shadow>? shadows,
+});
+
+/// Fuentes de Google Fonts disponibles sin registrar nada.
+///
+/// Se listan de forma explícita en vez de usar `GoogleFonts.getFont(nombre)`:
+/// getFont obliga a incluir el catálogo completo de Google Fonts (~5 MB de JS
+/// en web), mientras que así solo entra el código de estas familias.
+final Map<String, PizzacornFontBuilder> pizzacornDefaultFontBuilders = {
+  'Montserrat': GoogleFonts.montserrat,
+  'Poppins': GoogleFonts.poppins,
+  'Lato': GoogleFonts.lato,
+  'Inter': GoogleFonts.inter,
+  'Roboto': GoogleFonts.roboto,
+  'Open Sans': GoogleFonts.openSans,
+  'Raleway': GoogleFonts.raleway,
+  'League Gothic': GoogleFonts.leagueGothic,
+  'Work Sans': GoogleFonts.workSans,
+  'Nunito': GoogleFonts.nunito,
+  'DM Sans': GoogleFonts.dmSans,
+  'Oswald': GoogleFonts.oswald,
+};
 
 /// Clase para mapear cada estilo a una familia
 class PizzacornTextFonts {
@@ -159,6 +191,17 @@ class PizzacornTextConfig {
     weights: weights,
   );
 
+  /// Familias de Google Fonts que se pueden usar por nombre.
+  static final Map<String, PizzacornFontBuilder> fontBuilders = {
+    ...pizzacornDefaultFontBuilders,
+  };
+
+  /// Registra una familia de Google Fonts que no esté en la lista por defecto:
+  /// `PizzacornTextConfig.registerFont('Barlow', GoogleFonts.barlow);`
+  static void registerFont(String family, PizzacornFontBuilder builder) {
+    fontBuilders[family.trim()] = builder;
+  }
+
   static void configure({
     String? primaryFontFamily,
     String? secondaryFontFamily,
@@ -299,42 +342,47 @@ TextStyle getStyle({
   if (underlined) decorations.add(TextDecoration.underline);
   if (strikethrough) decorations.add(TextDecoration.lineThrough);
 
-  try {
-    return GoogleFonts.getFont(
-      family,
+  final List<Shadow>? shadows = shadow
+      ? [Shadow(blurRadius: 70, color: COLOR_SUBTEXT)]
+      : null;
+  final PizzacornFontBuilder? builder =
+      PizzacornTextConfig.fontBuilders[family];
+
+  if (builder != null) {
+    return builder(
       fontSize: size,
       letterSpacing: letterspacing,
       fontWeight: weight,
       height: height,
       color: color,
       decoration: TextDecoration.combine(decorations),
-      shadows: shadow ? [Shadow(blurRadius: 70, color: COLOR_SUBTEXT)] : null,
+      shadows: shadows,
     );
-  } catch (_) {
-    return (fontType == PizzacornFontType.primary)
-        ? GoogleFonts.leagueGothic(
-            fontSize: size,
-            letterSpacing: letterspacing,
-            fontWeight: weight,
-            height: height,
-            color: color,
-            decoration: TextDecoration.combine(decorations),
-            shadows: shadow
-                ? [Shadow(blurRadius: 70, color: COLOR_SUBTEXT)]
-                : null,
-          )
-        : GoogleFonts.raleway(
-            fontSize: size,
-            letterSpacing: letterspacing,
-            fontWeight: weight,
-            height: height,
-            color: color,
-            decoration: TextDecoration.combine(decorations),
-            shadows: shadow
-                ? [Shadow(blurRadius: 70, color: COLOR_SUBTEXT)]
-                : null,
-          );
   }
+
+  // 🔤 Familia no registrada: se usa tal cual (fuente incluida como asset).
+  _warnUnregisteredFont(family);
+  return TextStyle(
+    fontFamily: family,
+    fontSize: size,
+    letterSpacing: letterspacing,
+    fontWeight: weight,
+    height: height,
+    color: color,
+    decoration: TextDecoration.combine(decorations),
+    shadows: shadows,
+  );
+}
+
+final Set<String> _warnedUnregisteredFonts = {};
+
+void _warnUnregisteredFont(String family) {
+  if (!kDebugMode || !_warnedUnregisteredFonts.add(family)) return;
+  debugPrint(
+    "🔤 pizzacorn_ui: la fuente '$family' no está registrada. Si es de Google "
+    "Fonts, regístrala con PizzacornTextConfig.registerFont('$family', "
+    "GoogleFonts.<metodo>); si no, debe estar incluida como asset.",
+  );
 }
 
 TextStyle getStyleCustom(

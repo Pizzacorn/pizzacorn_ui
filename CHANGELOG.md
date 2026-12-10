@@ -1,3 +1,8 @@
+## 0.0.151
+
+- `BottomBarCustom` can now match a glass "pill" design. New optional parameters (defaults keep the previous look): `selectedBackgroundColor` (rounded highlight behind the active tab), `blur` (glass effect), `radius`, `horizontalMargin`, `showFade` (gradient behind the floating bar), `innerPadding`, `titleFontSize`, `boldSelectedTitle` and `titleGap`.
+- Much smaller web builds: text styles no longer use `GoogleFonts.getFont(name)`, which forced the whole Google Fonts catalogue (~5 MB of JS) into every app. Fonts are now resolved from `PizzacornTextConfig.fontBuilders`, which includes Montserrat, Poppins, Lato, Inter, Roboto, Open Sans, Raleway, League Gothic, Work Sans, Nunito, DM Sans and Oswald. **If your app uses another Google Font**, register it once at startup: `PizzacornTextConfig.registerFont('Barlow', GoogleFonts.barlow);`. Unregistered families are used as plain `fontFamily` (for fonts bundled as assets) and print a warning in debug mode.
+
 ## 0.0.150
 
 - Fixed `SegmentedCupertinoCustom` labels overflowing their segment: the label is now limited to one line and ellipsized when it does not fit.
